@@ -1,0 +1,19 @@
+name: timing
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  time:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Machine
+        run: |
+          lscpu | grep -E 'Model name|^CPU\(s\)' ; nproc ; free -m
+          grep -o -w -E 'avx2|avx512f|fma' /proc/cpuinfo | sort | uniq -c
+      - name: Fetch (sha256 checked)
+        run: bash fetch.sh
+      - name: Time
+        run: bash bench.sh | tee result.txt && cat result.txt >> "$GITHUB_STEP_SUMMARY"
