@@ -10,6 +10,9 @@ about one screenshot on a plain CPU? This repo measures it on a GitHub-hosted ru
   and prints the answer with the server's own timings: image+prompt tokens and milliseconds, decode tokens and
   milliseconds, wall time. It runs twice: once at the image's natural size, once with the 1024 image-token
   floor llama.cpp suggests for Qwen-VL grounding.
+- In the first setting it also shows `marks-a.png` / `marks-b.png` (numbered red boxes drawn by `marks.py` on
+  hand-measured spots of the same page) and asks which number marks a button: 5, then 1, then `none` for a button
+  the page does not have.
 - Results go to the job summary. Nothing is uploaded and no secrets are used.
 
 For comparison, on a 2-core Celeron N2840 laptop (SSE4.2, no AVX) the same read question took about 6 minutes:
