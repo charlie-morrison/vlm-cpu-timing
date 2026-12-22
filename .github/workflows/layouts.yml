@@ -4,20 +4,25 @@ on:
 permissions:
   contents: read
 jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: OCR boxes
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr python3-pil > /dev/null
+          tesseract --version | head -1
+          /usr/bin/python3 ocr_boxes.py | tee -a "$GITHUB_STEP_SUMMARY"
   ask:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: OCR boxes
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr python3-pil > /dev/null
-          tesseract --version | head -1
-          /usr/bin/python3 ocr_boxes.py | tee ocr.txt
       - name: Fetch (sha256 checked)
         run: bash fetch.sh
       - name: Ask
-        run: bash ask_layouts.sh | tee ask.txt
-      - name: Summary
-        if: ${{ !cancelled() }}
-        run: cat ocr.txt ask.txt >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          bash ask_layouts.sh | tee -a "$GITHUB_STEP_SUMMARY"

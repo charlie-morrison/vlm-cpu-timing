@@ -35,7 +35,20 @@ for scale, invert in ((1, False), (2, False), (3, False), (2, True), (3, True), 
         inside = sum(any(x1 <= (h[0] + h[2]) / 2 <= x2 and y1 <= (h[1] + h[3]) / 2 <= y2 for h in hits) for _, x1, y1, x2, y2 in want)
         # every word whose centre is inside any button, so «not found» is not just my word-order test failing
         btn = [b for b in t["boxes"] if b[0] in ("Place order", "Save draft", "Back to cart")]
-        in_btn = [r[0] for r in w if any(b[1] <= r[1] + r[3] / 2 <= b[3] and b[2] <= r[2] + r[4] / 2 <= b[4] for b in btn)]
+        def inside_any(boxes):
+            return [r[0] for r in w if any(b[1] <= r[1] + r[3] / 2 <= b[3] and b[2] <= r[2] + r[4] / 2 <= b[4] for b in boxes)]
+        in_btn = inside_any(btn)
+        in_rest = inside_any([b for b in t["boxes"] if b not in btn])  # control: the fields must not come out empty
         # words read is the control: a zero for the button only means something if the rest of the page was read
         print(json.dumps({"scale": scale, "invert": invert, "layout": name, "buttons": len(want), "found": inside,
-                          "extra": len(hits) - inside, "words_read": len(w), "all_buttons": len(btn), "words_in_buttons": in_btn}, ensure_ascii=False))
+                          "extra": len(hits) - inside, "words_read": len(w), "all_buttons": len(btn), "words_in_buttons": in_btn, "words_in_fields": in_rest}, ensure_ascii=False))
+
+# the other use of OCR: read the label of a box that is already known, from its crop
+for name, t in truth.items():
+    im = Image.open(f"layouts/{name}.png").convert("L")
+    for i, (label, x1, y1, x2, y2) in enumerate(t["boxes"], 1):
+        crop = im.crop((round(x1) + 3, round(y1) + 3, round(x2) - 3, round(y2) - 3))
+        crop.resize((crop.width * 3, crop.height * 3), Image.LANCZOS).save("crop.png")
+        got = subprocess.run(["tesseract", "crop.png", "-", "--psm", "7"], capture_output=True, text=True, check=True).stdout.strip()
+        print(json.dumps({"crop": name, "box": i, "label": label, "ocr": got, "same": got == label}, ensure_ascii=False))
+Path("crop.png").unlink()
