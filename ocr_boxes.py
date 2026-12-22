@@ -1,0 +1,29 @@
+"""Can plain OCR find the buttons? tesseract on the five unmarked layouts, against the boxes the page reported.
+
+    python3 ocr_boxes.py      # needs the tesseract command; reads layouts/truth.json
+For every «Place order» button: is there a «Place» word directly followed by «order» whose centre lies inside it?
+"""
+import json
+import subprocess
+from pathlib import Path
+
+
+def words(png, scale):
+    big = png.with_suffix(f".x{scale}.png")
+    from PIL import Image
+    im = Image.open(png).convert("L")
+    im.resize((im.width * scale, im.height * scale), Image.LANCZOS).save(big)
+    tsv = subprocess.run(["tesseract", str(big), "-", "--psm", "11", "tsv"], capture_output=True, text=True, check=True).stdout
+    big.unlink()
+    rows = [ln.split("\t") for ln in tsv.splitlines()[1:]]
+    return [(r[11], *(int(v) / scale for v in r[6:10])) for r in rows if len(r) > 11 and r[11].strip()]
+
+
+truth = json.loads(Path("layouts/truth.json").read_text())
+for scale in (1, 2, 3):
+    for name, t in truth.items():
+        w = words(Path(f"layouts/{name}.png"), scale)
+        hits = [(a[1], a[2], b[1] + b[3], b[2] + b[4]) for a, b in zip(w, w[1:]) if (a[0], b[0]) == ("Place", "order")]
+        want = [t["boxes"][n - 1] for n in t["place_order"]]
+        inside = sum(any(x1 <= (h[0] + h[2]) / 2 <= x2 and y1 <= (h[1] + h[3]) / 2 <= y2 for h in hits) for _, x1, y1, x2, y2 in want)
+        print(json.dumps({"scale": scale, "layout": name, "buttons": len(want), "found": inside, "extra": len(hits) - inside}))
