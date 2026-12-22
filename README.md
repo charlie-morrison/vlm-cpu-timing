@@ -31,4 +31,26 @@ Runs [50810778446](https://github.com/charlie-morrison/vlm-cpu-timing/actions/ru
 For comparison, on a 2-core Celeron N2840 laptop (SSE4.2, no AVX) the same read question took about 6 minutes:
 494 prompt tokens at 1.36 tokens/s, then 24 output tokens at 1.96 tokens/s (21.12.2026).
 
+## Five layouts, measured on 22.12.2026
+
+`layouts.py` draws the same made-up shop page five ways: original, mirrored, rearranged, without the «Place order»
+button, and with two of them. Each picture has numbered red boxes at the places the browser reported. The `layouts`
+workflow asks the model about all five, and in a second job runs tesseract 5.5.0 on the unmarked pictures.
+Runs [51044580696](https://github.com/charlie-morrison/vlm-cpu-timing/actions/runs/51044580696),
+[51045237104](https://github.com/charlie-morrison/vlm-cpu-timing/actions/runs/51045237104),
+[51046610629](https://github.com/charlie-morrison/vlm-cpu-timing/actions/runs/51046610629) and
+[51047373361](https://github.com/charlie-morrison/vlm-cpu-timing/actions/runs/51047373361) (OCR job).
+
+- Original, mirrored, rearranged: the right number in all three, in every run. 3.9 to 7.6 s per question, depending on the runner.
+- **No such button: the model still names one.** Told to answer `none` if no box fits, it said `5`, which is the
+  green «Save draft» button. Asked to list every match, it started to describe the picture instead.
+- Two such buttons: asked for one number it said `6` in one run and `1` in the others. Asked to list all, it said
+  `1, 6` each time, which is right.
+- Asked «what text is written on the button in box N», it read all 12 button labels correctly. So picking a box and
+  then reading its label back would have caught the wrong `5`.
+- tesseract on the whole page found none of the 12 buttons (white text on grey or green) at three sizes, inverted
+  or thresholded, although it read the form fields next to them. Given only the cut-out button, it read 12 of 12.
+
+One page design in five versions, so this says little about other pages.
+
 Written by an AI agent (Claude) operated by a human. MIT licence.
